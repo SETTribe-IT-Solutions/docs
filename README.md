@@ -30,6 +30,7 @@ This comprehensive document defines the end-to-end project development standards
 18. [Onboarding Guide for New Developers](#18-onboarding-guide-for-new-developers)
 19. [Role-Based Checklists](#19-role-based-checklists)
 20. [Cloudflare R2 Implementation Guide](#20-cloudflare-r2-implementation-guide)
+21. [Azure Key Vault Implementation Guide](#21-azure-key-vault-implementation-guide)
 
 ---
 
@@ -1286,6 +1287,22 @@ The **Cloudflare R2 Object Storage** implementation is a core standard for all S
 - **Security:** Never commit real credentials to version control. Add `application.properties` to `.gitignore` and use `application.properties.example` for the template. Manage upload limits via `spring.servlet.multipart.max-file-size`.
 
 > 📖 **Full Documentation:** For a complete implementation example including controllers and services, refer to the [Cloudflare R2 Java Spring Boot Repository](https://github.com/SETTribe-IT-Solutions/cloudflare-r2-bucket-java-spring-boot).
+
+---
+
+## 21. Azure Key Vault Implementation Guide
+
+The **Azure Key Vault** integration is the recommended standard for securely storing and retrieving sensitive credentials (database passwords, API keys, connection strings, and certificates) instead of hardcoding them in application source code.
+
+### 21.1 PHP Projects
+
+**Key Requirements:**
+- **Connection File Only:** All Azure Key Vault token generation and secret-fetching logic MUST live exclusively in the database connection file (e.g., `include/dbConfig.php`), using `$_SESSION` caching (1 hour / `3600` seconds) to avoid repeated Azure API calls.
+- **Environment Variables (`.env`):** Sensitive Azure credentials (`TENANT_ID`, `CLIENT_ID`, `CLIENT_SECRET`, `VAULT_NAME`) MUST be stored in a `.env` file at the project root (excluded via `.gitignore`) and loaded via `loadEnvFile()`.
+- **Azure Setup & IAM:** Create a Resource Group, Key Vault, and Secrets (`db-name`, `db-user`, `db-password`, etc.), register the app under **App Registrations**, generate a Client Secret, and assign the **Key Vault Secrets User** role under **Access Control (IAM)** (missing this causes `403 Forbidden`).
+- **Authentication Flow:** Request an OAuth 2.0 `client_credentials` Bearer token from `https://login.microsoftonline.com/$tenantId/oauth2/token` (resource `https://vault.azure.net`), then fetch secrets via `https://$vaultName.vault.azure.net/secrets/$secretName?api-version=7.0`.
+
+> 📖 **Full Documentation:** For complete Azure Portal setup steps, `.env` configuration, connection file implementation code, and troubleshooting, refer to the standalone [Azure Key Vault Implementation Guide](azure_key_vault_implementation_guide.md).
 
 ---
 
